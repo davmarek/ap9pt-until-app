@@ -16,9 +16,12 @@ struct UntilApp: App {
         }
     }()
 
+    @AppStorage("appTheme") private var appTheme: AppTheme = .system
+
     var body: some Scene {
         WindowGroup {
             MainView()
+                .preferredColorScheme(appTheme == .light ? .light : (appTheme == .dark ? .dark : nil))
         }
         .modelContainer(sharedModelContainer)
     }

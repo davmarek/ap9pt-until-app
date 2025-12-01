@@ -7,6 +7,7 @@ struct MainView: View {
     
     @State private var showingAddBirthday = false
     @State private var showingAddNameday = false
+    @State private var showingSettings = false
     @State private var filter: EventType? = nil // nil = all
     
     var sortedEvents: [Event] {
@@ -26,42 +27,53 @@ struct MainView: View {
         NavigationStack {
             List {
                 ForEach(sortedEvents) { event in
-                    EventRowView(event: event)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                deleteEvent(event)
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
+                    NavigationLink(destination: EventDetailView(event: event)) {
+                        EventRowView(event: event)
+                    }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            deleteEvent(event)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
                         }
+                    }
                 }
             }
             .navigationTitle("Until")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Picker("Filter", selection: $filter) {
-                            Text("All").tag(Optional<EventType>.none)
-                            Text("Birthdays").tag(Optional<EventType>.some(.birthday))
-                            Text("Namedays").tag(Optional<EventType>.some(.nameday))
-                        }
-                    } label: {
-                        Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                    Button(action: { showingSettings = true }) {
+                        Label("Settings", systemImage: "gear")
                     }
                 }
                 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button(action: { showingAddBirthday = true }) {
-                            Label("Add Birthday", systemImage: "birthday.cake")
+                    HStack {
+                        Menu {
+                            Picker("Filter", selection: $filter) {
+                                Text("All").tag(Optional<EventType>.none)
+                                Text("Birthdays").tag(Optional<EventType>.some(.birthday))
+                                Text("Namedays").tag(Optional<EventType>.some(.nameday))
+                            }
+                        } label: {
+                            Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
                         }
-                        Button(action: { showingAddNameday = true }) {
-                            Label("Add Nameday", systemImage: "calendar")
+                        
+                        Menu {
+                            Button(action: { showingAddBirthday = true }) {
+                                Label("Add Birthday", systemImage: "birthday.cake")
+                            }
+                            Button(action: { showingAddNameday = true }) {
+                                Label("Add Nameday", systemImage: "calendar")
+                            }
+                        } label: {
+                            Label("Add Event", systemImage: "plus")
                         }
-                    } label: {
-                        Label("Add Event", systemImage: "plus")
                     }
                 }
+            }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView()
             }
             .sheet(isPresented: $showingAddBirthday) {
                 AddBirthdayView()
