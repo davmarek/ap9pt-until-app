@@ -80,6 +80,7 @@ struct SettingsView: View {
                 Text("This action cannot be undone. All your saved birthdays and namedays will be permanently removed.")
             }
         }
+        .preferredColorScheme(appTheme == .light ? .light : (appTheme == .dark ? .dark : nil))
     }
     
     private func deleteAllEvents() {
