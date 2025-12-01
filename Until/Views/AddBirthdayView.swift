@@ -53,7 +53,9 @@ struct AddBirthdayView: View {
             phoneNumber: phoneNumber.isEmpty ? nil : phoneNumber,
             note: note.isEmpty ? nil : note
         )
+
         modelContext.insert(newEvent)
+        NotificationManager.shared.schedule(event: newEvent)
         dismiss()
     }
 }

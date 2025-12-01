@@ -22,6 +22,9 @@ struct UntilApp: App {
         WindowGroup {
             MainView()
                 .preferredColorScheme(appTheme == .light ? .light : (appTheme == .dark ? .dark : nil))
+                .onAppear {
+                    NotificationManager.shared.requestAuthorization()
+                }
         }
         .modelContainer(sharedModelContainer)
     }

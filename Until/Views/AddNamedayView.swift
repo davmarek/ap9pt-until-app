@@ -90,6 +90,7 @@ struct AddNamedayView: View {
         let names = nameday.names.joined(separator: ", ")
         let newEvent = Event(name: names, date: date, type: .nameday)
         modelContext.insert(newEvent)
+        NotificationManager.shared.schedule(event: newEvent)
         dismiss()
     }
     

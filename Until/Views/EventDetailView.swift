@@ -53,10 +53,6 @@ struct EventDetailView: View {
                 ), axis: .vertical)
                 .lineLimit(3...10)
             }
-            
-            Section("Settings") {
-                Toggle("Notifications", isOn: $event.notificationEnabled)
-            }
         }
         .navigationTitle("Details")
         .navigationBarTitleDisplayMode(.inline)

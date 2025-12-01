@@ -9,6 +9,8 @@ struct SettingsView: View {
     @AppStorage("appTheme") private var appTheme: AppTheme = .system
     @AppStorage("notificationsBirthday") private var notificationsBirthday: Bool = true
     @AppStorage("notificationsNameday") private var notificationsNameday: Bool = true
+    @AppStorage("notificationsBirthdayTime") private var notificationsBirthdayTime: Double = 32400 // 9:00 AM
+    @AppStorage("notificationsNamedayTime") private var notificationsNamedayTime: Double = 32400 // 9:00 AM
     
     @State private var showingDeleteConfirmation = false
     
@@ -26,8 +28,25 @@ struct SettingsView: View {
                 
                 Section("Notifications") {
                     Toggle("Birthdays", isOn: $notificationsBirthday)
+                    if notificationsBirthday {
+                        DatePicker("Time", selection: Binding(
+                            get: { Date(timeIntervalSince1970: notificationsBirthdayTime) },
+                            set: { notificationsBirthdayTime = $0.timeIntervalSince1970 }
+                        ), displayedComponents: .hourAndMinute)
+                    }
+                    
                     Toggle("Namedays", isOn: $notificationsNameday)
+                    if notificationsNameday {
+                        DatePicker("Time", selection: Binding(
+                            get: { Date(timeIntervalSince1970: notificationsNamedayTime) },
+                            set: { notificationsNamedayTime = $0.timeIntervalSince1970 }
+                        ), displayedComponents: .hourAndMinute)
+                    }
                 }
+                .onChange(of: notificationsBirthday) { rescheduleNotifications() }
+                .onChange(of: notificationsNameday) { rescheduleNotifications() }
+                .onChange(of: notificationsBirthdayTime) { rescheduleNotifications() }
+                .onChange(of: notificationsNamedayTime) { rescheduleNotifications() }
                 
                 Section("Data") {
                     Button("Delete All Events", role: .destructive) {
@@ -66,9 +85,13 @@ struct SettingsView: View {
     private func deleteAllEvents() {
         for event in events {
             modelContext.delete(event)
-            // Also cancel notifications
-            NotificationManager.shared.cancelNotification(for: event)
         }
+        // Also cancel notifications (rescheduling with empty list will clear all)
+        rescheduleNotifications()
+    }
+    
+    private func rescheduleNotifications() {
+        NotificationManager.shared.rescheduleAll(events: events)
     }
 }
 

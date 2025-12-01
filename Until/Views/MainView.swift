@@ -10,6 +10,14 @@ struct MainView: View {
     @State private var showingSettings = false
     @State private var filter: EventType? = nil // nil = all
     
+    var todayEvents: [Event] {
+        sortedEvents.filter { DateUtils.daysUntil(date: $0.date) == 0 }
+    }
+    
+    var upcomingEvents: [Event] {
+        sortedEvents.filter { DateUtils.daysUntil(date: $0.date) > 0 }
+    }
+    
     var sortedEvents: [Event] {
         let filtered = events.filter { event in
             if let filter = filter {
@@ -26,16 +34,50 @@ struct MainView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(sortedEvents) { event in
-                    NavigationLink(destination: EventDetailView(event: event)) {
-                        EventRowView(event: event)
-                    }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            deleteEvent(event)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+                if !todayEvents.isEmpty {
+                    Section {
+                        ForEach(todayEvents) { event in
+                            ZStack {
+                                NavigationLink(destination: EventDetailView(event: event)) {
+                                    EmptyView()
+                                }
+                                .opacity(0)
+                                
+                                TodayEventRowView(event: event)
+                            }
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    deleteEvent(event)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                         }
+                    } header: {
+                        Text("Today")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                    }
+                }
+                
+                Section {
+                    ForEach(upcomingEvents) { event in
+                        NavigationLink(destination: EventDetailView(event: event)) {
+                            EventRowView(event: event)
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                deleteEvent(event)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                    }
+                } header: {
+                    if !todayEvents.isEmpty {
+                        Text("Upcoming")
                     }
                 }
             }
@@ -86,6 +128,7 @@ struct MainView: View {
     
     private func deleteEvent(_ event: Event) {
         modelContext.delete(event)
+        NotificationManager.shared.cancelNotification(for: event)
     }
 }
 
