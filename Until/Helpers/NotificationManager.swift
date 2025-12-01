@@ -1,10 +1,17 @@
 import Foundation
 import UserNotifications
 
-class NotificationManager {
+class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationManager()
     
-    private init() {}
+    private override init() {
+        super.init()
+        UNUserNotificationCenter.current().delegate = self
+    }
+    
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .badge])
+    }
     
     func requestAuthorization() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
@@ -16,19 +23,15 @@ class NotificationManager {
         }
     }
     
-    func rescheduleAll(events: [Event]) {
+    func rescheduleAll(events: [Event], birthdayEnabled: Bool, birthdayTime: Date, namedayEnabled: Bool, namedayTime: Date) {
         // First, cancel all existing notifications
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
-        
-        let defaults = UserDefaults.standard
-        let birthdayEnabled = defaults.bool(forKey: "notificationsBirthday")
-        let namedayEnabled = defaults.bool(forKey: "notificationsNameday")
         
         // If nothing is enabled, we are done
         if !birthdayEnabled && !namedayEnabled { return }
         
         for event in events {
-            schedule(event: event)
+            schedule(event: event, birthdayEnabled: birthdayEnabled, birthdayTime: birthdayTime, namedayEnabled: namedayEnabled, namedayTime: namedayTime)
         }
     }
     
@@ -36,17 +39,17 @@ class NotificationManager {
         let defaults = UserDefaults.standard
         let birthdayEnabled = defaults.bool(forKey: "notificationsBirthday")
         let namedayEnabled = defaults.bool(forKey: "notificationsNameday")
+        let birthdayTime = Date(timeIntervalSince1970: defaults.double(forKey: "notificationsBirthdayTime"))
+        let namedayTime = Date(timeIntervalSince1970: defaults.double(forKey: "notificationsNamedayTime"))
         
+        schedule(event: event, birthdayEnabled: birthdayEnabled, birthdayTime: birthdayTime, namedayEnabled: namedayEnabled, namedayTime: namedayTime)
+    }
+
+    func schedule(event: Event, birthdayEnabled: Bool, birthdayTime: Date, namedayEnabled: Bool, namedayTime: Date) {
         if event.type == .birthday && !birthdayEnabled { return }
         if event.type == .nameday && !namedayEnabled { return }
         
-        let timeInterval = event.type == .birthday 
-            ? defaults.double(forKey: "notificationsBirthdayTime")
-            : defaults.double(forKey: "notificationsNamedayTime")
-            
-        // Default to 9 AM if not set (though AppStorage sets a default)
-        let time = timeInterval == 0 ? Date(timeIntervalSince1970: 32400) : Date(timeIntervalSince1970: timeInterval)
-        
+        let time = event.type == .birthday ? birthdayTime : namedayTime
         scheduleNotification(for: event, at: time)
     }
     

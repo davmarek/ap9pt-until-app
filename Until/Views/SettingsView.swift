@@ -91,7 +91,13 @@ struct SettingsView: View {
     }
     
     private func rescheduleNotifications() {
-        NotificationManager.shared.rescheduleAll(events: events)
+        NotificationManager.shared.rescheduleAll(
+            events: events,
+            birthdayEnabled: notificationsBirthday,
+            birthdayTime: Date(timeIntervalSince1970: notificationsBirthdayTime),
+            namedayEnabled: notificationsNameday,
+            namedayTime: Date(timeIntervalSince1970: notificationsNamedayTime)
+        )
     }
 }
 
